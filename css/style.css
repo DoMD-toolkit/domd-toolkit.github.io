@@ -1,4 +1,4 @@
-@import url('https://fonts.loli.net/css2?family=Nova+Mono&display=swap');
+@import url('https://fonts.loli.net/css2?family=Ubuntu+Mono:wght@400;700&display=swap');
 @import url('https://fonts.loli.net/css2?family=Share+Tech+Mono&display=swap');
 
 :root {
@@ -30,8 +30,8 @@ body {
     margin: 0;
     height: 100vh;
     overflow: hidden;
-    /* 细长圆润的高清复古矢量字 Nova Mono + 清晰中文兜底 */
-    font-family: 'Nova Mono', 'Share Tech Mono', 'PingFang SC', 'Microsoft YaHei', monospace;
+    /* 细长圆润的高清矢量字 Ubuntu Mono + 清晰中文兜底 */
+    font-family: 'Ubuntu Mono', 'Share Tech Mono', 'PingFang SC', 'Microsoft YaHei', monospace;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -253,8 +253,8 @@ body.system-overclock .screen-overlay {
         0 0 8px var(--phosphor-glow),
         0 0 18px rgba(0, 255, 102, 0.14);
 
-    /* 适配 Nova Mono 矢量字体的舒适阅读比例 */
-    font-size: 1.12rem;
+    /* 适配 Ubuntu Mono 的舒适阅读比例 */
+    font-size: 1.18rem;
     line-height: 1.48;
     letter-spacing: 0.02em;
     display: flex;
@@ -290,7 +290,7 @@ body.system-overclock .screen-overlay {
     background-color: var(--phosphor-main);
     color: #020805;
     font-weight: 700;
-    font-size: 2.2rem;
+    font-size: 2.3rem;
     padding: 8px 25px;
     border: 0px solid #000;
     border-radius: 2px;
@@ -356,24 +356,22 @@ body.system-overclock .screen-overlay {
 
 
 /* =========================================
-   底部菜单入场动画 (修复结束瞬间模糊跳清晰)
+   底部菜单入场动画 (零位移扫描浮现，彻底消除回弹与锐度跳变)
    ========================================= */
 .menu-fade-in {
     opacity: 0;
-    /* 锁定在统一的合成管线中，杜绝动画最后一帧 GPU -> CPU 切换造成的锐度跳变 */
-    transform: translate3d(0, 0, 0);
-    backface-visibility: hidden;
-    animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    clip-path: inset(-20px -20px 100% -20px);
+    animation: fadeInUp 0.42s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
 @keyframes fadeInUp {
     0% {
         opacity: 0;
-        transform: translate3d(0, 14px, 0);
+        clip-path: inset(-20px -20px 100% -20px);
     }
     100% {
         opacity: 1;
-        transform: translate3d(0, 0, 0);
+        clip-path: inset(-20px -20px -20px -20px);
     }
 }
 
@@ -469,7 +467,7 @@ body.system-overclock .screen-overlay {
 
 .code-body {
     padding: 15px;
-    font-family: 'Share Tech Mono', 'Nova Mono', monospace;
+    font-family: 'Share Tech Mono', 'Ubuntu Mono', monospace;
     font-size: 0.82em;
     color: var(--phosphor-bright);
     white-space: pre;
