@@ -1,4 +1,4 @@
-@import url('https://fonts.loli.net/css2?family=VT323&display=swap');
+@import url('https://fonts.loli.net/css2?family=Nova+Mono&display=swap');
 @import url('https://fonts.loli.net/css2?family=Share+Tech+Mono&display=swap');
 
 :root {
@@ -30,7 +30,8 @@ body {
     margin: 0;
     height: 100vh;
     overflow: hidden;
-    font-family: 'VT323', monospace;
+    /* 细长圆润的高清复古矢量字 Nova Mono + 清晰中文兜底 */
+    font-family: 'Nova Mono', 'Share Tech Mono', 'PingFang SC', 'Microsoft YaHei', monospace;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -65,7 +66,6 @@ a:hover {
 .crt-container {
     width: 95vw;
     height: 92vh;
-    /* 极克制的中心微光径向底色，营造通透玻璃的光学纵深 */
     background: radial-gradient(
         ellipse at 50% 25%,
         #061810 0%,
@@ -81,11 +81,11 @@ a:hover {
         0 0 15px var(--glow-color-1),
         0 0 32px var(--glow-color-2),
         0 0 55px var(--glow-color-3),
-        /* 顶部 1px 玻璃切边高光：核心的“超薄透亮玻璃”视觉锚点 */
+        /* 顶部 1px 玻璃切边高光 */
         inset 0 1px 1px var(--crt-glass-rim),
         /* 四周极细导光内边 */
         inset 0 0 0 1px rgba(50, 255, 130, 0.12),
-        /* 极轻的玻璃内部漫反射，绝不发雾 */
+        /* 极轻的玻璃内部漫反射 */
         inset 0 0 38px rgba(0, 255, 102, 0.045);
 
     transition:
@@ -95,7 +95,7 @@ a:hover {
 
 
 /* =========================================
-   超频状态 (同步升级为高透红宝石玻璃质感)
+   超频状态 (高透红宝石玻璃质感)
    ========================================= */
 body.system-overclock {
     --crt-border-color: rgba(255, 110, 110, 0.9);
@@ -149,7 +149,7 @@ body.shutdown-active .crt-container {
     pointer-events: none;
 
     background:
-        /* 1. 斜向镀膜玻璃反光切线：亮而不挡字，立刻体现“清透薄玻璃” */
+        /* 1. 斜向镀膜玻璃反光切线 */
         linear-gradient(
             125deg,
             rgba(225, 255, 240, 0.07) 0%,
@@ -163,7 +163,7 @@ body.shutdown-active .crt-container {
             rgba(185, 255, 220, 0.055) 0%,
             transparent 100%
         ),
-        /* 3. 极轻的边缘收口：暗角推到 82% 以后，中心区域 100% 透亮 */
+        /* 3. 极轻的边缘收口，中心 82% 以上完全通透 */
         radial-gradient(
             ellipse at 50% 50%,
             transparent 82%,
@@ -172,7 +172,6 @@ body.shutdown-active .crt-container {
         );
 }
 
-/* 超频时玻璃顶光微微映红 */
 body.system-overclock .screen-overlay {
     background:
         linear-gradient(
@@ -205,7 +204,7 @@ body.system-overclock .screen-overlay {
     z-index: 10;
     pointer-events: none;
 
-    /* 2px 完全通透 + 1px 极细微暗线：保留 CRT 扫描质感但不拉低屏幕亮度 */
+    /* 2px 完全通透 + 1px 极细微暗线 */
     background: linear-gradient(
         to bottom,
         transparent 0px,
@@ -235,7 +234,7 @@ body.system-overclock .screen-overlay {
 
 
 /* =========================================
-   文本区：锐利字芯 + 空气感清透外光晕
+   文本区：锐利矢量字芯 + 空气感清透外光晕
    ========================================= */
 .screen {
     position: relative;
@@ -250,12 +249,14 @@ body.system-overclock .screen-overlay {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 
-    /* 去掉贴边 1px 糊字阴影，只保留干净通透的外围发光 */
     text-shadow:
         0 0 8px var(--phosphor-glow),
         0 0 18px rgba(0, 255, 102, 0.14);
 
-    font-size: 1.3rem;
+    /* 适配 Nova Mono 矢量字体的舒适阅读比例 */
+    font-size: 1.12rem;
+    line-height: 1.48;
+    letter-spacing: 0.02em;
     display: flex;
     flex-direction: column;
 
@@ -288,8 +289,8 @@ body.system-overclock .screen-overlay {
     display: inline-block;
     background-color: var(--phosphor-main);
     color: #020805;
-    font-weight: 900;
-    font-size: 2.5rem;
+    font-weight: 700;
+    font-size: 2.2rem;
     padding: 8px 25px;
     border: 0px solid #000;
     border-radius: 2px;
@@ -353,14 +354,27 @@ body.system-overclock .screen-overlay {
     text-shadow: 0 0 8px rgba(255, 204, 0, 0.5);
 }
 
+
+/* =========================================
+   底部菜单入场动画 (修复结束瞬间模糊跳清晰)
+   ========================================= */
 .menu-fade-in {
-    animation: fadeInUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
     opacity: 0;
+    /* 锁定在统一的合成管线中，杜绝动画最后一帧 GPU -> CPU 切换造成的锐度跳变 */
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
+    animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes fadeInUp {
-    0% { opacity: 0; transform: translateY(20px); }
-    100% { opacity: 1; transform: translateY(0); }
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
 }
 
 
@@ -408,7 +422,6 @@ body.system-overclock .screen-overlay {
     clip-path: inset(-50px -50px -50px -50px);
 }
 
-/* 去除旧版 blur(0.5px) 和 sepia 发黄，让图片在玻璃屏里清晰通透 */
 .scan-effect {
     display: block;
     width: 100%;
@@ -456,13 +469,12 @@ body.system-overclock .screen-overlay {
 
 .code-body {
     padding: 15px;
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 0.75em;
+    font-family: 'Share Tech Mono', 'Nova Mono', monospace;
+    font-size: 0.82em;
     color: var(--phosphor-bright);
     white-space: pre;
     overflow-x: auto;
     line-height: 1.55;
-    /* 去掉近距模糊，保证代码字迹锐利 */
     text-shadow: 0 0 8px rgba(50, 255, 130, 0.25);
 }
 
@@ -564,7 +576,7 @@ mjx-container[display="true"] {
 .output-line li {
     position: relative;
     margin-bottom: 12px;
-    line-height: 1.4;
+    line-height: 1.45;
     padding-left: 0.5rem;
     display: list-item;
 }
