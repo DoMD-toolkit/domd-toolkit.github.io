@@ -4,79 +4,77 @@ on:
   push:
     branches:
       - main
+  # 允许在 GitHub Actions 网页端手动点击触发，方便失败后重试
+  workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+# 防止连续 push 时多个部署任务互相打架
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
 jobs:
-  build-and-deploy:
+  # ==========================================================
+  # Job 1: 构建、压缩并上传 Pages 产物
+  # ==========================================================
+  build:
     runs-on: ubuntu-latest
     steps:
-      # ==========================================================
-      # 1. 基础环境设置 (全面拥抱 Node 24)
-      # ==========================================================
-      
-      # [真正的前沿]: 按照你提供的官方日志，直接上 v6！
-      # 原生支持 Node 24，且改进了凭证安全性，不会再报任何 deprecating warning。
       - name: Checkout
         uses: actions/checkout@v6
 
-      # 显式声明使用 Node 24 环境运行后续的本地脚本
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
 
-      # ==========================================================
-      # 2. 现代资产构建与压缩 (告别 npx 报错和陈旧包警告)
-      # ==========================================================
-      
       - name: Install Latest Build Tools
-        # 抛弃 clean-css，改用现代前端标配的 postcss + cssnano
         run: npm install terser postcss cssnano postcss-cli --silent
 
       - name: Minify Assets
         run: |
           mkdir -p dist/css dist/js dist/contents dist/member
-          
+
           # 拷贝资源
           cp -r db images terminal dist/ 2>/dev/null || true
           cp member/index.html dist/member/ 2>/dev/null || true
-          
-          # 压缩 JS (直接调用 node_modules 里的干净依赖)
-          for f in js/*.js; do 
+
+          # 压缩 JS
+          for f in js/*.js; do
             [ -e "$f" ] || continue
             fn=$(basename "$f")
             ./node_modules/.bin/terser "$f" -o "dist/js/$fn" --compress --mangle
           done
 
-          ./node_modules/.bin/terser member/member.js -o "dist/member/member.js" --compress --mangle
-          
-          # 压缩 CSS (使用 postcss，彻底解决原先远程字体 @import 导致的警告)
+          if [ -e "member/member.js" ]; then
+            ./node_modules/.bin/terser member/member.js -o "dist/member/member.js" --compress --mangle
+          fi
+
+          # 压缩 CSS
           echo "module.exports = { plugins: [require('cssnano')] }" > postcss.config.js
-          for f in css/*.css; do 
+          for f in css/*.css; do
             [ -e "$f" ] || continue
             fn=$(basename "$f")
             ./node_modules/.bin/postcss "$f" -o "dist/css/$fn"
           done
-          
+
           # 压缩 JSON
-          for f in contents/*.json; do 
+          for f in contents/*.json; do
             [ -e "$f" ] || continue
             fn=$(basename "$f")
             jq -c . "$f" > "dist/contents/$fn"
           done
-          
+
           # 拷贝核心文件
           cp index.html CNAME favicon.ico dist/ 2>/dev/null || true
 
-      # ==========================================================
-      # 3. GitHub Pages 部署 (全系升级)
-      # ==========================================================
+          # 打印产物目录，方便在日志里核对 dist 是否正常生成
+          ls -la dist
 
-      # Pages 配置系列也全部使用已适配 Node 24 的新版本
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
@@ -85,6 +83,16 @@ jobs:
         with:
           path: './dist'
 
+  # ==========================================================
+  # Job 2: 独立部署 Job (官方推荐结构，彻底避开 0 artifact 同步延迟)
+  # ==========================================================
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
