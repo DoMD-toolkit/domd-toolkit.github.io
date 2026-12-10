@@ -206,68 +206,81 @@ async function renderImage(src, altText = "IMAGE", extraClasses = "") {
     const speed = getSpeed();
 
     try {
-        await preloadImage(src);
+        // 1. 直接复用 preloadImage 加载完成的 <img>，避免 Firefox 新建元素时同步读取高度为 0
+        const img = await preloadImage(src);
+        img.className = 'scan-effect';
+        if (typeof img.decode === 'function') {
+            await img.decode().catch(() => {});
+        }
+
         const container = document.createElement('div');
         container.className = `img-container ${extraClasses}`;
-        const img = document.createElement('img');
-        img.src = src;
-        img.className = 'scan-effect';
+        container.style.transition = 'none';
         container.appendChild(img);
 
         const screen = document.querySelector('.screen');
         const startScroll = screen.scrollTop;
 
         outputDiv.appendChild(container);
-        void img.offsetWidth;
+
+        // 2. 等待一帧确保 Firefox 完成图片真实尺寸布局与初始 clip-path 状态提交
+        await new Promise(resolve => requestAnimationFrame(resolve));
 
         const rect = container.getBoundingClientRect();
         const screenRect = screen.getBoundingClientRect();
         const imgHeight = container.offsetHeight;
 
-        let safeVisibleHeight = (screenRect.bottom - CONFIG.CRT_SCROLL_PADDING) - rect.top;
+        const safeVisibleHeight = (screenRect.bottom - CONFIG.CRT_SCROLL_PADDING) - rect.top;
         const clampedSafeHeight = Math.max(0, Math.min(safeVisibleHeight, imgHeight));
 
         const targetScroll = screen.scrollHeight - screen.clientHeight;
-        const maxScrollDistance = targetScroll - startScroll;
+        const maxScrollDistance = Math.max(0, targetScroll - startScroll);
 
         let durationSec = imgHeight / speed.IMG_SCAN_SPEED;
         if (durationSec < speed.IMG_MIN_TIME) durationSec = speed.IMG_MIN_TIME;
         const durationMs = durationSec * 1000;
 
+        // 3. 下一帧启动扫描过渡，确保从 100% -> -50px 完整触发
+        await new Promise(resolve => requestAnimationFrame(resolve));
         container.style.transition = `clip-path ${durationSec}s linear`;
         container.classList.add('loaded');
 
-        if (maxScrollDistance > 0) {
-            const stepTime = state.speedMode === 'FAST' ? 20 : 40;
-            const steps = Math.ceil(durationMs / stepTime);
-            
-            for (let i = 1; i <= steps; i++) {
-                if (state.skipRender) {
-                    // [极速坠落机制]：图片极速拉满并滑动
-                    container.style.transition = 'clip-path 0.15s cubic-bezier(0.2, 0.8, 0.2, 1)';
-                    screen.scrollTop = startScroll + maxScrollDistance;
-                    await sleep(150); 
-                    break;
-                }
-                const currentScanY = imgHeight * (i / steps);
-                if (currentScanY > clampedSafeHeight) {
-                    let pushDown = currentScanY - clampedSafeHeight;
-                    screen.scrollTop = startScroll + Math.min(pushDown, maxScrollDistance);
-                }
-                await sleep(stepTime); 
-            }
-        } else {
-            let waited = 0;
-            while(waited < durationMs) {
+        // 4. 用 requestAnimationFrame 按真实耗时推进滚动条，与图片扫描严格同步
+        await new Promise(resolve => {
+            const startTime = performance.now();
+            const scrollRange = imgHeight - clampedSafeHeight;
+
+            function tick(now) {
                 if (state.skipRender) {
                     container.style.transition = 'clip-path 0.15s cubic-bezier(0.2, 0.8, 0.2, 1)';
-                    await sleep(150);
-                    break;
+                    if (maxScrollDistance > 0) {
+                        screen.scrollTop = startScroll + maxScrollDistance;
+                    }
+                    setTimeout(resolve, 150);
+                    return;
                 }
-                await sleep(50);
-                waited += 50;
+
+                const progress = Math.min(1, (now - startTime) / durationMs);
+
+                if (maxScrollDistance > 0) {
+                    const currentScanY = imgHeight * progress;
+                    if (scrollRange <= 0) {
+                        screen.scrollTop = startScroll + maxScrollDistance * progress;
+                    } else if (currentScanY > clampedSafeHeight) {
+                        const scrollProgress = (currentScanY - clampedSafeHeight) / scrollRange;
+                        screen.scrollTop = startScroll + maxScrollDistance * scrollProgress;
+                    }
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(tick);
+                } else {
+                    resolve();
+                }
             }
-        }
+
+            requestAnimationFrame(tick);
+        });
 
         scrollToBottom();
 
